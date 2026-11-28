@@ -21,9 +21,10 @@ module DataTeller
     end
 
     def initialize(locale: I18n.locale, registry: DataTeller.registry, tenant_model_name: DataTeller.config.tenant_model_name,
-                   config: DataTeller.config)
+                   config: DataTeller.config, currency: nil)
       @locale = locale
       @config = config
+      @currency = currency
       @registry = registry
       @tenant_model_name = tenant_model_name
       @memo = {}
@@ -98,6 +99,39 @@ module DataTeller
       localized(value, pattern) || iso(value, kind)
     end
 
+    # A metric's value: money when declared so (ADR 0017 D4), else a number with the locale's delimiters, rounded to 2 decimals.
+    def metric_value(dataset, name, value)
+      return value unless value.is_a?(Numeric)
+
+      metric = registered(dataset)&.metrics&.[](name.to_sym)
+      metric&.money? ? money(value, cents: metric_in_cents?(registered(dataset), metric)) : number(value)
+    end
+
+    # A dimension's value: a date by its granularity, an enum or boolean by its label, money when declared so. Any other is shown as
+    # stored: a year or an id with a thousands separator would read wrong.
+    def field_value(dataset, name, value, granularity = nil)
+      return date(value, granularity) if value.is_a?(Date) || value.is_a?(Time) || value.is_a?(ActiveSupport::TimeWithZone)
+      return value(dataset, name, value) unless value.is_a?(Numeric)
+
+      _model, _owner, dimension = column_of(dataset, name)
+      dimension&.money? ? money(value, cents: dimension.in_cents?) : value
+    end
+
+    def money(value, cents:)
+      amount = cents ? value.to_d / 100 : value
+      return delimited(ActiveSupport::NumberHelper.number_to_rounded(amount, precision: 2, locale: @locale)) unless @currency
+
+      symbol = gem_key("currencies.#{@currency}")&.text
+      ActiveSupport::NumberHelper.number_to_currency(amount, unit: symbol || @currency, precision: 2, locale: @locale,
+                                                             **(symbol ? {} : { format: "%n %u" }))
+    end
+
+    def number(value)
+      return delimited(value) if value.is_a?(Integer)
+
+      delimited(ActiveSupport::NumberHelper.number_to_rounded(value, precision: 2, strip_insignificant_zeros: true, locale: @locale))
+    end
+
     def readable_names(dataset)
       [
         ("the dataset" if dataset_found(dataset.name).source == :readable),
@@ -108,6 +142,16 @@ module DataTeller
     end
 
     private
+
+    def delimited(value) = ActiveSupport::NumberHelper.number_to_delimited(value, locale: @locale)
+
+    # A ratio is in the unit of its numerator, itself maybe a ratio.
+    def metric_in_cents?(dataset, metric, depth = 0)
+      return metric.in_cents? unless metric.ratio? && depth < 5
+
+      numerator = dataset.metrics[metric.of.first.to_sym]
+      numerator ? metric_in_cents?(dataset, numerator, depth + 1) : false
+    end
 
     ISO = { "time" => "%Y-%m-%d %H:%M", "month" => "%Y-%m", "year" => "%Y" }.freeze
     private_constant :ISO

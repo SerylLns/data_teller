@@ -13,6 +13,11 @@ en:
       month: "%B %Y"
       quarter: "Q%{quarter} %Y"
       year: "%Y"
+    # Amounts (ADR 0017 D4): a currency's symbol; any other is shown by its code.
+    currencies:
+      EUR: "€"
+      USD: "$"
+      GBP: "£"
     # The metric every dataset has.
     metrics:
       count: Count

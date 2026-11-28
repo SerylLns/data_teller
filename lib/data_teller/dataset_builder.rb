@@ -3,7 +3,7 @@ module DataTeller
   # objects, which do the validation: nothing in here evaluates user input or reads the database.
   # A bad line does not stop the block, so that one run reports every mistake of a dataset.
   class DatasetBuilder
-    METRIC_OPTIONS = %i[format sensitive roles].freeze
+    METRIC_OPTIONS = %i[format sensitive roles cents].freeze
 
     def initialize(model_name, name: nil)
       @model_name = model_name

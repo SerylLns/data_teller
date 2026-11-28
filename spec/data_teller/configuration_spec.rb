@@ -301,6 +301,32 @@ RSpec.describe DataTeller::Configuration do
     end
   end
 
+  # ADR 0017 D4: the tenant's, else c.currency; shown only when it looks like a code, since it comes from the database.
+  describe "#currency_for" do
+    let(:acme) { Account.new(name: "Acme") }
+
+    it "uses c.currency without a tenant block, and refuses a setting that is not a code" do
+      expect(config.currency_for(acme)).to be_nil
+      config.currency = "EUR"
+      expect(config.currency_for(acme)).to eq("EUR")
+      expect { config.currency = "eur" }.to raise_error(DataTeller::ConfigurationError, /ISO 4217/)
+      expect { config.currency = :EUR }.to raise_error(DataTeller::ConfigurationError, /ISO 4217/)
+    end
+
+    it "uses the tenant's, and gives nothing for a value that is not a code or a failing block" do
+      config.currency = "EUR"
+      config.tenant { currency { |_account| "CHF" } }
+      expect(config.currency_for(acme)).to eq("CHF")
+
+      allow(Rails.logger).to receive(:error)
+      [ -> { "€" }, -> { "<b>X</b>" }, -> { nil }, -> { raise "boom" } ].each do |block|
+        config.tenant { currency { |_account| block.call } }
+        expect(config.currency_for(acme)).to be_nil
+      end
+      expect(Rails.logger).to have_received(:error).with(/tenant currency failed.*RuntimeError/)
+    end
+  end
+
   describe "#roles_for" do
     it "returns no role when no resolver is configured" do
       expect(config.roles_for(:anyone)).to eq([])

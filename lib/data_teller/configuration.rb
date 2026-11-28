@@ -29,7 +29,7 @@ module DataTeller
     # A plain Postgres name: it is quoted in the SQL anyway, and this keeps a typo from becoming a role nobody created.
     DATABASE_ROLE = /\A[a-z_][a-z0-9_]{0,62}\z/
 
-    attr_reader :on_invalid_config, :ui, :roles_resolver, :database_role, :row_security, :llm, :max_query_cost, *LIMITS.keys
+    attr_reader :on_invalid_config, :ui, :roles_resolver, :database_role, :row_security, :llm, :max_query_cost, :currency, *LIMITS.keys
 
     def initialize
       @on_invalid_config = :raise
@@ -46,6 +46,7 @@ module DataTeller
       @database_role = nil
       @row_security = false
       @max_query_cost = nil
+      @currency = nil
       LIMITS.each { |name, value| instance_variable_set(:"@#{name}", value) }
     end
 
@@ -74,6 +75,28 @@ module DataTeller
 
     # Postgres row-level security on top of the compiler's tenant filter (T39, ADR 0005 D7). Needs database_role, which the
     # policies apply to: the boot refuses one without the other.
+    CURRENCY = /\A[A-Z]{3}\z/
+
+    # c.currency = "EUR" — the currency of every tenant's amounts, unless the tenant block says it per tenant (ADR 0017 D4).
+    def currency=(value)
+      raise ConfigurationError, "currency must be an ISO 4217 code such as \"EUR\", or nil, got #{value.inspect}" unless value.nil? || (value.is_a?(String) && CURRENCY.match?(value))
+
+      @currency = value&.dup&.freeze
+    end
+
+    # The tenant's currency, else c.currency. nil, and the amount is shown without one, when the code does not look like one: it is
+    # read from the database and shown to the user.
+    def currency_for(tenant)
+      resolver = @tenant&.currency_resolver
+      return @currency unless resolver
+
+      code = resolver.call(tenant)
+      code if code.is_a?(String) && CURRENCY.match?(code)
+    rescue StandardError => e
+      Rails.logger&.error("[DataTeller] tenant currency failed, showing amounts without one: #{e.class}")
+      nil
+    end
+
     def row_security=(value)
       raise ConfigurationError, "row_security must be true or false, got #{value.inspect}" unless [ true, false ].include?(value)
 

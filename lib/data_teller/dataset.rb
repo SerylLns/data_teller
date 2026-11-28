@@ -56,7 +56,8 @@ module DataTeller
 
     # `of` keeps its order: a / b is not b / a. Everything else is a set, or a condition whose order means nothing.
     def canonical_member(member)
-      member.to_h.to_h { |key, value| [ key, key == :of ? value : canonical(value) ] }
+      optional = member.class.const_defined?(:OPTIONAL) ? member.class::OPTIONAL : []
+      member.to_h.reject { |key, value| value.nil? && optional.include?(key) }.to_h { |key, value| [ key, key == :of ? value : canonical(value) ] }
     end
 
     def canonical(value)

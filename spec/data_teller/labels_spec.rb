@@ -180,6 +180,57 @@ RSpec.describe DataTeller::Labels do
     end
   end
 
+  # ADR 0017 D4: the unit from the column's name, the currency per tenant, the locale's delimiters.
+  describe "amounts and numbers" do
+    let(:registry) do
+      DataTeller::Registry.new.tap do |registry|
+        registry.register(DataTeller::Dataset.new(
+          model_name: "Order", roles: %i[admin], tenant_path: %i[account],
+          metrics: [ DataTeller::Metric.new(name: :count, aggregation: :count),
+                     DataTeller::Metric.new(name: :revenue, aggregation: :sum, column: :total_cents, format: :money),
+                     DataTeller::Metric.new(name: :fees, aggregation: :sum, column: :fee, format: :money),
+                     DataTeller::Metric.new(name: :basket, aggregation: :ratio, of: %i[revenue count], format: :money),
+                     DataTeller::Metric.new(name: :per_unit, aggregation: :ratio, of: %i[revenue count]) ],
+          dimensions: [ DataTeller::Dimension.new(name: :total_cents, format: :money), DataTeller::Dimension.new(name: :ship_on) ]
+        ))
+      end.freeze!
+    end
+
+    def labels_in(locale, currency: nil) = described_class.new(locale: locale, registry: registry, tenant_model_name: "Account", currency: currency)
+
+    it "shows money in the tenant's currency, from cents when the column says so, a ratio in its numerator's unit" do
+      english = labels_in(:en, currency: "EUR")
+
+      expect(english.metric_value(:orders, :revenue, 123_456)).to eq("€1,234.56")
+      expect(english.metric_value(:orders, :fees, 1234.5)).to eq("€1,234.50")
+      expect(english.metric_value(:orders, :basket, BigDecimal("4567.891"))).to eq("€45.68")
+      expect(english.field_value(:orders, :total_cents, 99)).to eq("€0.99")
+    end
+
+    it "shows a currency without a symbol by its code, and an amount without a currency as a number" do
+      expect(labels_in(:en, currency: "CHF").metric_value(:orders, :revenue, 123_456)).to eq("1,234.56 CHF")
+      expect(labels_in(:en).metric_value(:orders, :revenue, 123_456)).to eq("1,234.56")
+    end
+
+    it "uses the locale's separators" do
+      translate(number: { format: { separator: ",", delimiter: " " }, currency: { format: { format: "%n %u", separator: ",", delimiter: " " } } })
+      french = labels_in(:fr, currency: "EUR")
+
+      expect(french.metric_value(:orders, :revenue, 123_456)).to eq("1 234,56 €")
+      expect(french.metric_value(:orders, :count, 12_345)).to eq("12 345")
+      expect(french.metric_value(:orders, :per_unit, 1234.567)).to eq("1 234,57")
+    end
+
+    it "delimits counts, rounds the rest, and leaves a dimension's plain number as stored" do
+      english = labels_in(:en)
+
+      expect(english.metric_value(:orders, :count, 1_234_567)).to eq("1,234,567")
+      expect(english.metric_value(:orders, :per_unit, 12.5)).to eq("12.5")
+      expect(english.metric_value(:orders, :per_unit, nil)).to be_nil
+      expect(english.field_value(:orders, :ship_on, 2026)).to eq(2026)
+    end
+  end
+
   describe ".missing" do
     it "lists, per locale and dataset, the names shown made readable" do
       translate(activerecord: { models: { order: "Commande" }, attributes: { order: { status: "Statut" } } })

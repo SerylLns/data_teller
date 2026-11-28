@@ -70,6 +70,23 @@ RSpec.describe "DataTeller.refine" do
     expect(refine_orders { list default: %i[status] }.to_h[:list]).to eq(default: %i[status])
   end
 
+  it "reads the unit of an amount from its column, unless cents: says it, and keeps the fingerprint of what declares neither" do
+    dataset = refine_orders do
+      metric :revenue, sum: :total_cents, format: :money
+      metric :fees, sum: :fee, format: :money
+      dimension :total_cents, format: :money
+      dimension :amount, format: :money, cents: true
+      dimension :status
+    end
+
+    expect(dataset.metrics.values_at(:revenue, :fees).map(&:in_cents?)).to eq([ true, false ])
+    expect(dataset.dimensions.values_at(:total_cents, :amount).map(&:in_cents?)).to eq([ true, true ])
+    expect(dataset.to_h[:dimensions][:status]).not_to include(:format, :cents)
+    expect(dataset.to_h[:metrics][:revenue]).to include(format: :money)
+    expect(dataset.to_h[:metrics][:revenue]).not_to have_key(:cents)
+    expect(dataset.to_h[:dimensions][:amount]).to include(format: :money, cents: true)
+  end
+
   it "keeps the tenant path in order" do
     expect(refine_orders { tenant_path :customer, :account }.tenant_path).to eq(%i[customer account])
   end
@@ -138,6 +155,14 @@ RSpec.describe "DataTeller.refine" do
       expect { refine_orders { always where: -> { Date.today } } }.to raise_error(DataTeller::DeclarationError, /always: where: must be a non-empty Hash/)
       expect { refine_orders { always where: { ship_on: { days_ago: 30 } } } }.to raise_error(DataTeller::DeclarationError, /relative offset/)
       expect { refine_orders { always scope: :paid, roles: :admin } }.to raise_error(DataTeller::DeclarationError, /Order.*roles/)
+    end
+
+    # ADR 0017 D4: an unknown format used to be ignored in silence.
+    it "rejects a format that is not money, money on a count, and a cents flag that is not a boolean" do
+      expect { refine_orders { metric :revenue, sum: :total_cents, format: :currency } }.to raise_error(DataTeller::DeclarationError, /format must be one of \[:money\]/)
+      expect { refine_orders { metric :buyers, count_distinct: :customer_id, format: :money } }.to raise_error(DataTeller::DeclarationError, /never money/)
+      expect { refine_orders { dimension :total_cents, format: :percent } }.to raise_error(DataTeller::DeclarationError, /format must be/)
+      expect { refine_orders { dimension :total_cents, format: :money, cents: "yes" } }.to raise_error(DataTeller::DeclarationError, /cents must be true or false/)
     end
 
     it "rejects a list with no column, too many, a duplicate or something that is not a name" do
