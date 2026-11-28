@@ -10,7 +10,9 @@ RSpec.describe DataTeller::Labels do
     I18n.backend.reload!
   end
 
+  # Loaded first: the backend reads its files on the first lookup, and would write them over what a test stored before.
   def translate(locale = :fr, tree)
+    I18n.backend.send(:init_translations) unless I18n.backend.initialized?
     I18n.backend.store_translations(locale, tree)
   end
 
@@ -128,6 +130,53 @@ RSpec.describe DataTeller::Labels do
         end
         expect(Rails.logger).to have_received(:error).with(/enum_label failed for Order#status.*RuntimeError/)
       end
+    end
+  end
+
+  # ADR 0017 D3: the gem's patterns, the host's month names, ISO in a locale that has none.
+  describe "dates" do
+    let(:day) { Date.new(2026, 11, 28) }
+    let(:moment) { Time.utc(2026, 11, 28, 14, 5).in_time_zone("Europe/Paris") }
+
+    it "uses the locale's month names" do
+      english = described_class.new(locale: :en)
+
+      expect(english.date(day)).to eq("28 Nov 2026")
+      expect(english.date(moment)).to eq("28 Nov 2026 15:05")
+      expect(english.date(Time.utc(2026, 11, 1), :month)).to eq("November 2026")
+      expect(english.date(Time.utc(2026, 11, 23), "week")).to eq("week of 23 Nov 2026")
+      expect(english.date(Time.utc(2026, 10, 1), "quarter")).to eq("Q4 2026")
+      expect(english.date(Time.utc(2026, 1, 1), "year")).to eq("2026")
+      expect(english.date(Time.utc(2026, 11, 28), "day")).to eq("28 Nov 2026")
+    end
+
+    it "uses the host's month names in its language" do
+      translate(date: { month_names: [ nil, *%w[janvier février mars avril mai juin juillet août septembre octobre novembre décembre] ],
+                        abbr_month_names: [ nil, *%w[janv. févr. mars avr. mai juin juil. août sept. oct. nov. déc.] ] })
+
+      expect(labels.date(day)).to eq("28 nov. 2026")
+      expect(labels.date(Time.utc(2026, 11, 1), :month)).to eq("novembre 2026")
+      expect(labels.date(Time.utc(2026, 10, 1), :quarter)).to eq("T4 2026")
+      expect(labels.date(Time.utc(2026, 11, 23), :week)).to eq("semaine du 23 nov. 2026")
+    end
+
+    it "keeps ISO in a locale without month names, whatever the host's handler does with a missing key; a pattern with none still applies" do
+      expect(labels.date(day)).to eq("2026-11-28")
+      expect(labels.date(moment)).to eq("2026-11-28 15:05")
+      expect(labels.date(Time.utc(2026, 11, 1), :month)).to eq("2026-11")
+      expect(labels.date(Time.utc(2026, 1, 1), :year)).to eq("2026")
+      expect(labels.date(Time.utc(2026, 10, 1), :quarter)).to eq("T4 2026")
+
+      allow(I18n).to receive(:localize).and_raise(I18n::MissingTranslationData.new(:fr, "date.abbr_month_names"))
+      expect(labels.date(day)).to eq("2026-11-28")
+    end
+
+    it "lets the host override a pattern, and leaves anything but a date as it is" do
+      translate(:en, data_teller: { formats: { date: "%d/%m/%Y" } })
+
+      expect(described_class.new(locale: :en).date(day)).to eq("28/11/2026")
+      expect(labels.date("2026-11-28")).to eq("2026-11-28")
+      expect(labels.date(nil)).to be_nil
     end
   end
 

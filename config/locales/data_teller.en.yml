@@ -4,6 +4,15 @@ en:
     values:
       "true": Yes
       "false": No
+    # Dates (ADR 0017 D3), with the host's month names; ISO in a locale that has none. A group's bucket by its granularity.
+    formats:
+      date: "%-d %b %Y"
+      time: "%-d %b %Y %H:%M"
+      day: "%-d %b %Y"
+      week: "week of %-d %b %Y"
+      month: "%B %Y"
+      quarter: "Q%{quarter} %Y"
+      year: "%Y"
     # The metric every dataset has.
     metrics:
       count: Count

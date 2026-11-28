@@ -86,6 +86,18 @@ module DataTeller
       end
     end
 
+    # A date, a time, or a group's bucket by granularity, in the gem's patterns with the host's month names (ADR 0017 D3). The value is
+    # already in the tenant's zone: a list's times are decoded in it, a bucket is computed in it.
+    def date(value, granularity = nil)
+      return value unless value.is_a?(Date) || value.respond_to?(:strftime)
+
+      granularity = granularity&.to_s
+      value = value.to_date if granularity
+      kind = granularity || (value.is_a?(Date) ? "date" : "time")
+      pattern = gem_key("formats.#{kind}")&.text || gem_key("formats.date")&.text
+      localized(value, pattern) || iso(value, kind)
+    end
+
     def readable_names(dataset)
       [
         ("the dataset" if dataset_found(dataset.name).source == :readable),
@@ -96,6 +108,27 @@ module DataTeller
     end
 
     private
+
+    ISO = { "time" => "%Y-%m-%d %H:%M", "month" => "%Y-%m", "year" => "%Y" }.freeze
+    private_constant :ISO
+
+    # Month names come from the host's locale (rails-i18n or its own files). A locale without them gives "Translation missing", or
+    # raises, depending on the host's handler: either way, ISO.
+    def localized(value, pattern)
+      return unless pattern
+
+      quarter = pattern.gsub("%{quarter}", ((value.month - 1) / 3 + 1).to_s)
+      text = I18n.l(value, format: quarter, locale: @locale)
+      text if usable?(text)
+    rescue I18n::ArgumentError
+      nil
+    end
+
+    def iso(value, kind)
+      return "#{value.year}-Q#{(value.month - 1) / 3 + 1}" if kind == "quarter"
+
+      value.strftime(ISO.fetch(kind, "%Y-%m-%d"))
+    end
 
     # 1. The gem's key, on the dataset that declares the dimension. 2. The host's hook. 3. The form human_attribute_name("status.paid")
     # reads, the model's own key only. 4. The value made readable.
