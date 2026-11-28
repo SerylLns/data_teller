@@ -2,6 +2,51 @@
 
 What the [quick start](../README.md#try-it-in-your-app) leaves out. A full reference of every keyword and setting is planned (T41).
 
+## Labels, amounts and dates
+
+The palette shows labels, never declared names ([ADR 0017](adr/0017-labels.md)). Each comes from the first that exists, in the user's language:
+
+1. Your override, under `data_teller.datasets` in your locale files.
+2. Your app's ActiveRecord translations: `activerecord.models.order`, `activerecord.attributes.order.ordered_at`, and for an enum value `activerecord.attributes.order/status.paid`.
+3. The name made readable: `ordered_at` gives "Ordered at".
+
+```yaml
+fr:
+  data_teller:
+    datasets:
+      orders:
+        label: Ventes                 # instead of activerecord.models.order
+        dimensions:
+          ordered_at: Commandée le    # for a label written for a form
+        metrics:
+          revenue: Chiffre d'affaires
+        segments:
+          paid: payées
+        values:
+          status:
+            paid: Payée
+```
+
+A path reads "Customer › City". If your app labels enum values its own way, plug it in, and it is used before the form Rails reads:
+
+```ruby
+c.enum_label { |model, column, value| model.human_enum(column, value) }
+```
+
+Amounts take `format: :money`, on a metric or a dimension. A column ending in `_cents` holds hundredths; say `cents: true` or `cents: false` for one that does not follow that convention. The currency is per tenant, or one for all:
+
+```ruby
+c.tenant do
+  # ...
+  currency { |account| account.currency }   # an ISO 4217 code, such as "EUR"
+end
+c.currency = "EUR"                           # when every tenant has the same
+```
+
+Dates use the gem's patterns with your app's month names (`rails-i18n` or your own `date.month_names`); a language without them shows ISO dates. Override a pattern under `data_teller.formats` (`date`, `time`, `day`, `week`, `month`, `quarter`, `year`). `rake data_teller:check` lists, per language, the names that have no label.
+
+The line over an answer says what was understood, filters included. A value from a closed list (an enum, a boolean, a number) is shown; a free one, such as a city, only when it appears in the user's own question. Otherwise the line says the column was filtered, so that no text the model wrote is ever shown.
+
 ## Time zone and language
 
 - `time_zone { |account| account.time_zone }` in `c.tenant` sets what "today" means for a tenant.

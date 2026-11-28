@@ -92,10 +92,10 @@ Isolation is tested in `spec/security/` against hostile scopes and values and co
 
 Built one decision at a time, each [written down](docs/adr/README.md) with the options rejected. The plan is in [docs/ROADMAP.md](docs/ROADMAP.md).
 
-- ✅ **The core, with no LLM in it.** Query format, declarations checked at boot, validator, compiler, permissions by role, read-only execution, database role and row-level security, minimum group size, lists.
+- ✅ **The core, with no LLM in it.** Query format, declarations checked at boot, validator, compiler, permissions by role, read-only execution, database role and row-level security, minimum group size, lists, labels.
 - ✅ **Tools to check it on your own data.** `rake data_teller:check`, the isolation kit, the cost report, the evaluation suite.
 - ✅ **A first LLM integration.** OpenAI, `DataTeller.ask`, a router for large catalogs, a minimal palette. **No per-user limit yet.**
-- ⬜ **Next.** Prompt tuning, retrieval (RAG), filters on names, labels and a production UI, explanations, rate limits.
+- ⬜ **Next.** Prompt tuning, retrieval (RAG), filters on names, a production UI, explanations, rate limits.
 
 | First measures, fake data, `gpt-6-luna`, untuned prompt | Answers right | Runs |
 |---|---|---|
@@ -117,7 +117,6 @@ One run moves by about three answers, so these mostly give a starting point for 
 
 - A filter on a name the user wrote ("orders from Alice") is refused: lookups come with retrieval.
 - Each question stands alone: "and in June?" after a first question does not work.
-- The palette shows your declared names as they are (`count`, `ordered_at`) and dates in ISO format: there are no labels yet.
 - A path through an optional `belongs_to` is an inner join: a breakdown, or a list column, through that parent leaves out the rows with no parent, while the total keeps them.
 - With a soft-deleted parent, a total and its breakdown can disagree. The total keeps a row whose parent is deleted (who owns a row does not depend on a soft-delete), while a `group_by` through that parent leaves it out, since the parent's `default_scope` applies to the join. The same goes for an `always` condition. With `discard`, which has no `default_scope`, discarded rows are counted unless `always` leaves them out.
 - A user has one tenant: someone who sees several gets the one the resolver returns.
@@ -179,6 +178,7 @@ A column that isn't declared can't be queried. A `count` metric exists on every 
 
 Optional, each explained in [docs/configuration.md](docs/configuration.md):
 
+- [`format: :money` and labels](docs/configuration.md#labels-amounts-and-dates): amounts in the tenant's currency, your app's own translations instead of declared names.
 - [`list default:`](docs/configuration.md#lists-answer-show-me-the--with-rows) answers "show me the ..." with rows, a page at a time.
 - [`always where:`](docs/configuration.md#leave-out-rows-your-app-always-hides) leaves out rows your app always hides, archived or discarded.
 - [`min_group_size`](docs/configuration.md#hide-small-groups-from-some-roles) hides groups smaller than N from some roles, on datasets that describe people.

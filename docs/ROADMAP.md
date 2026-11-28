@@ -109,7 +109,7 @@ Legend: `[dep]` new dependency, `[sec]` security-relevant, `[perf]` performance-
   - **The quick start does not show `c.current_user`**: without it the palette renders nothing and the endpoint answers 401, with no message (T41).
   - **Eval noise.** On a 28-question set, 3 or 4 answers of 56 moved between two runs with nothing changed for them: one run does not compare
     two declarations.
-- **T45 Labels** ([ADR 0017](adr/0017-labels.md)). Found in the first real integration: the palette showed declared names, enum values,
+- **T45 Labels** (done 2026-11-28, [ADR 0017](adr/0017-labels.md)). Found in the first real integration: the palette showed declared names, enum values,
   ISO dates and amounts in cents. Labels from the gem's keys, then the host's ActiveRecord translations, then the name made readable.
   In order, each step with its specs:
   - names: datasets, metrics, dimensions and paths, segments; the gem's en and fr keys; `rake data_teller:check` warnings;
@@ -117,7 +117,7 @@ Legend: `[dep]` new dependency, `[sec]` security-relevant, `[perf]` performance-
   - dates by granularity, the result carrying each column's granularity;
   - amounts: `format:` a closed list, on dimensions too, `cents:`, the currency per tenant, numbers with the locale's delimiters;
   - the palette: headers, the line saying what was understood with its filters, clarification options. No prompt change, no eval run.
-- **T44 Lists** ([ADR 0016](adr/0016-lists.md)). Found in the first real integration: "show me the ..." got the generic refusal. An answer
+- **T44 Lists** (done 2026-11-24, [ADR 0016](adr/0016-lists.md)). Found in the first real integration: "show me the ..." got the generic refusal. An answer
   with `list: true` and model-picked `columns`, on datasets that declare `list default:`, refused where `min_group_size` protects; pages of 50
   by cursor, the palette sending the query back to `/rows`. In order, each step with its specs:
   - DSL `list default:` and boot checks; query schema branch; validator (incl. the `min_group_size` refusal);

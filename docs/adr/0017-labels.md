@@ -82,7 +82,7 @@ own convention, the common case seen so far, gets raw values or copies them).
 - **A locale with no month names keeps ISO** (`2026-11-28`, `2026-11` for a month), detected the same way as in D2: `I18n.l` returns
   "Translation missing: fr.date.abbr_month_names" instead of raising.
 - **A time is shown in the tenant's time zone**, as now; a group's bucket is already computed in it (ADR 0005).
-- A group needs its granularity at display time: the result carries it per column.
+- A group needs its granularity at display time: the palette reads it from the query's `group_by`, in the order of the columns.
 
 Why: Rails' default formats are made for a sentence, not a table: `:default` for a time ends with the zone offset, `:short` has no year,
 so a list reaching last year would be ambiguous. The gem's patterns fit a table; the host's names keep the app's language.
@@ -148,7 +148,8 @@ Rejected: the filters without any free value ("City: filtered" every time: the c
 - A `Labels` object, per locale and catalog, used by the views: datasets, metrics, dimensions and paths, segments, enum values, dates
   by granularity, amounts. The views stop printing declared names.
 - Configuration: `c.enum_label`, `c.currency`, `currency` in `c.tenant`; `format:` on dimensions, a closed list, `cents:`.
-- The result carries what display needs per column: its dimension or metric, its granularity, its format.
+- The palette reads what it needs per column from the query and the declarations (`AnswerView`): its dimension or metric, its
+  granularity, its format. The result is unchanged.
 - The gem ships en and fr keys for `count`, the date patterns, a few currencies and the outcome line.
 - `rake data_teller:check` warns, per available locale, about the names that fall back to a readable name, and about a locale with no
   month names.
