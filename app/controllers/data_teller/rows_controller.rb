@@ -15,10 +15,11 @@ module DataTeller
 
       outcome = DataTeller.rows(query, user: user, after: after)
       I18n.with_locale(DataTeller.config.locale_for(user)) do
+        view = AnswerView.for(outcome, user: user)
         if outcome.status == :answered
-          render partial: "data_teller/questions/list_page", locals: { outcome: outcome, total: params[:data_teller_total].to_i }
+          render partial: "data_teller/questions/list_page", locals: { outcome: outcome, view: view, total: params[:data_teller_total].to_i }
         else
-          render partial: "data_teller/questions/outcome", locals: { outcome: outcome }
+          render partial: "data_teller/questions/outcome", locals: { outcome: outcome, view: view }
         end
       end
     end

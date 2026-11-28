@@ -1,21 +1,19 @@
-<%# Everything here comes from declarations, translations or the database, escaped by ERB: no sentence comes from the LLM (ADR 0001 D5). %>
+<%# Everything here comes from labels, the database or the user's own question (AnswerView, ADR 0017), escaped by ERB: no sentence comes from the LLM (ADR 0001 D5). %>
 <% case outcome.status %>
 <% when :answered %>
   <% result = outcome.result %>
   <% if result.respond_to?(:list?) %>
-  <%= render "data_teller/questions/list", outcome: outcome %>
+  <%= render "data_teller/questions/list", outcome: outcome, view: view %>
   <% else %>
-  <p class="dt-understood">
-    <%= outcome.query["dataset"] %> · <%= outcome.query["metric"] %><% if result.period %> · <%= result.period.first %> → <%= result.period.last - 1 %><% end %>
-  </p>
+  <p class="dt-understood"><%= [ *view.understood, view.period ].compact.join(" · ") %></p>
   <%# Every group hidden is not "nothing matches": the note below says why the table is empty (ADR 0012 D3). %>
   <% if result.rows.empty? && result.suppressed.zero? %>
     <p class="dt-message"><%= t("data_teller.outcome.no_rows") %></p>
   <% elsif result.rows.any? %>
     <table class="dt-result">
-      <thead><tr><% result.columns.each do |column| %><th scope="col"><%= column %></th><% end %></tr></thead>
+      <thead><tr><% view.headers.each do |header| %><th scope="col"><%= header %></th><% end %></tr></thead>
       <tbody>
-        <% result.rows.each do |row| %>
+        <% view.rows.each do |row| %>
           <tr><% row.each do |value| %><td><%= value %></td><% end %></tr>
         <% end %>
       </tbody>
@@ -27,7 +25,7 @@
   <% end %>
 <% when :clarify %>
   <p class="dt-message"><%= t("data_teller.outcome.clarify") %></p>
-  <ul class="dt-options"><% outcome.query.dig("clarify", "options").each do |option| %><li><%= option %></li><% end %></ul>
+  <ul class="dt-options"><% view.clarify_options.each do |option| %><li><%= option %></li><% end %></ul>
 <% when :out_of_scope %>
   <p class="dt-message"><%= t("data_teller.refusal.#{outcome.query.dig('out_of_scope', 'reason')}") %></p>
 <% else %>

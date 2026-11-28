@@ -28,12 +28,27 @@ en:
       close: Close
       error: Something went wrong. Please try again.
     outcome:
+      previous: "%{metric} (previous period)"
+      # The line saying what was understood (ADR 0017 D5). A free value shows only when the user typed it; otherwise "hidden".
+      filter:
+        eq: "%{field} = %{value}"
+        not_eq: "%{field} ≠ %{value}"
+        gt: "%{field} > %{value}"
+        gte: "%{field} ≥ %{value}"
+        lt: "%{field} < %{value}"
+        lte: "%{field} ≤ %{value}"
+        in: "%{field}: %{value}"
+        not_in: "%{field}: not %{value}"
+        contains: "%{field} contains “%{value}”"
+        is_null: "%{field} is empty"
+        is_not_null: "%{field} is filled in"
+        hidden: "%{field}: filtered"
       no_rows: Nothing matches this question.
       clarify: "Which one did you mean?"
       truncated:
         one: Only the first row is shown.
         other: Only the first %{count} rows are shown.
-      list: list
+      list: List
       list_count: "%{to} of %{total} rows"
       more: Show more
       suppressed:

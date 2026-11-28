@@ -67,7 +67,7 @@ RSpec.describe "the palette", type: :request do
 
       expect(response).to have_http_status(:ok)
       expect(response.media_type).to eq("text/html")
-      expect(response.body).to include("orders · count", "<td>2</td>")
+      expect(response.body).to include("Orders · Count", "<td>2</td>")
     end
 
     it "takes the role from the signed-in user: a member cannot read revenue, whatever the model answers" do
@@ -100,7 +100,7 @@ RSpec.describe "the palette", type: :request do
 
       ask("customers by channel?")
 
-      expect(response.body).to include("<td>ads</td>", "1 group is not shown")
+      expect(response.body).to include("<td>Ads</td>", "1 group is not shown")
       expect(response.body).not_to include("referral")
     end
 
@@ -121,7 +121,7 @@ RSpec.describe "the palette", type: :request do
 
       ask
 
-      expect(response.body).to include("Which one did you mean?", "<li>revenue</li>", "<li>net_revenue</li>")
+      expect(response.body).to include("Which one did you mean?", "<li>Revenue</li>", "<li>Net revenue</li>")
     end
 
     it "shows a translated refusal for what is out of scope" do
@@ -253,12 +253,12 @@ RSpec.describe "the palette", type: :request do
       sign_in(acme, "admin")
 
       ask
-      expect(response.body).to include("<th scope=\"col\">status</th>", "2 of 3 rows")
-      expect(response.body.scan("<td>paid</td>").size).to eq(2)
+      expect(response.body).to include("<th scope=\"col\">Status</th>", "2 of 3 rows")
+      expect(response.body.scan("<td>Paid</td>").size).to eq(2)
 
       more
       expect(response).to have_http_status(:ok)
-      expect(response.body.scan("<td>paid</td>").size).to eq(1)
+      expect(response.body.scan("<td>Paid</td>").size).to eq(1)
       expect(response.body).to include("3 of 3 rows")
       expect(more_button).to be_nil
       expect(adapter.calls.size).to eq(1)

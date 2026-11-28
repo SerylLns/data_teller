@@ -1,3 +1,4 @@
+<%# Cells already formatted by AnswerView: labels, dates and amounts (ADR 0017). %>
 <% rows.each do |row| %>
-  <tr><% row.each do |value| %><td><%= value.respond_to?(:strftime) ? value.strftime(value.is_a?(Date) ? "%Y-%m-%d" : "%Y-%m-%d %H:%M") : value %></td><% end %></tr>
+  <tr><% row.each do |value| %><td><%= value %></td><% end %></tr>
 <% end %>

@@ -6,9 +6,12 @@ module DataTeller
       user = DataTeller.config.current_user_for(request)
       return head(:unauthorized) unless user
 
-      outcome = DataTeller.ask(params[:data_teller_question], user: user)
+      question = params[:data_teller_question]
+      outcome = DataTeller.ask(question, user: user)
       I18n.with_locale(DataTeller.config.locale_for(user)) do
-        render partial: "data_teller/questions/outcome", locals: { outcome: outcome }
+        # The question too: a free value in a filter is shown only when the user typed it (ADR 0017 D5).
+        view = AnswerView.for(outcome, user: user, question: question.is_a?(String) ? question : nil)
+        render partial: "data_teller/questions/outcome", locals: { outcome: outcome, view: view }
       end
     end
   end

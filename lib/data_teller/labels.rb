@@ -132,6 +132,15 @@ module DataTeller
       delimited(ActiveSupport::NumberHelper.number_to_rounded(value, precision: 2, strip_insignificant_zeros: true, locale: @locale))
     end
 
+    # Whether a field is an enum: its values are labelled and a closed set. Reads the model's code, not the database.
+    def enum?(dataset, name)
+      model, _owner, dimension = column_of(dataset, name)
+      !!model&.defined_enums&.key?(dimension.column)
+    end
+
+    # Whether the dataset has this field, own or through a path: a clarification option names one without its dataset.
+    def field?(dataset, name) = !column_of(dataset, name)[2].nil?
+
     def readable_names(dataset)
       [
         ("the dataset" if dataset_found(dataset.name).source == :readable),

@@ -7,7 +7,7 @@ RSpec.describe "data_teller/questions/_outcome", type: :view do
                                           suppressed: suppressed)
     outcome = DataTeller::QueryRunner::Outcome.new(status: :answered, query: { "dataset" => "customers", "metric" => "count" },
                                                    result: result, refusal: nil, trace: nil)
-    render partial: "data_teller/questions/outcome", locals: { outcome: outcome }
+    render partial: "data_teller/questions/outcome", locals: { outcome: outcome, view: DataTeller::AnswerView.new(outcome, labels: DataTeller::Labels.new) }
   end
 
   it "says how many groups are hidden, under the ones shown" do

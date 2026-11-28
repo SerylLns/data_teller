@@ -28,12 +28,27 @@ fr:
       close: Fermer
       error: Une erreur est survenue. Merci de réessayer.
     outcome:
+      previous: "%{metric} (période précédente)"
+      # The line saying what was understood (ADR 0017 D5). A free value shows only when the user typed it; otherwise "hidden".
+      filter:
+        eq: "%{field} = %{value}"
+        not_eq: "%{field} ≠ %{value}"
+        gt: "%{field} > %{value}"
+        gte: "%{field} ≥ %{value}"
+        lt: "%{field} < %{value}"
+        lte: "%{field} ≤ %{value}"
+        in: "%{field} : %{value}"
+        not_in: "%{field} : sauf %{value}"
+        contains: "%{field} contient « %{value} »"
+        is_null: "%{field} vide"
+        is_not_null: "%{field} renseigné"
+        hidden: "%{field} : filtré"
       no_rows: Rien ne correspond à cette question.
       clarify: "Laquelle de ces options vouliez-vous dire ?"
       truncated:
         one: Seule la première ligne est affichée.
         other: Seules les %{count} premières lignes sont affichées.
-      list: liste
+      list: Liste
       list_count: "%{to} lignes sur %{total}"
       more: Afficher plus
       suppressed:
