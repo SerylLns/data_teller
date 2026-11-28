@@ -20,8 +20,10 @@ module DataTeller
       end
     end
 
-    def initialize(locale: I18n.locale, registry: DataTeller.registry, tenant_model_name: DataTeller.config.tenant_model_name)
+    def initialize(locale: I18n.locale, registry: DataTeller.registry, tenant_model_name: DataTeller.config.tenant_model_name,
+                   config: DataTeller.config)
       @locale = locale
+      @config = config
       @registry = registry
       @tenant_model_name = tenant_model_name
       @memo = {}
@@ -70,6 +72,20 @@ module DataTeller
       end
     end
 
+    # A value read from the database, in a column of this field: an enum's or a boolean's is labelled (ADR 0017 D2), any other is shown
+    # as stored. Enum names are a closed set, so the host's hook never sees a value the user typed.
+    def value(dataset, field_name, value)
+      return value unless value.is_a?(String) || value == true || value == false
+      return gem_key("values.#{value}")&.text || value.to_s if value == true || value == false
+
+      memo(:value, dataset, field_name, value) do
+        model, owner, dimension = column_of(dataset, field_name)
+        next value unless model&.defined_enums&.key?(dimension.column)
+
+        enum_value(model, owner, dimension, value)
+      end
+    end
+
     def readable_names(dataset)
       [
         ("the dataset" if dataset_found(dataset.name).source == :readable),
@@ -80,6 +96,31 @@ module DataTeller
     end
 
     private
+
+    # 1. The gem's key, on the dataset that declares the dimension. 2. The host's hook. 3. The form human_attribute_name("status.paid")
+    # reads, the model's own key only. 4. The value made readable.
+    def enum_value(model, owner, dimension, value)
+      gem_key("datasets.#{owner.name}.values.#{dimension.name}.#{value}")&.text ||
+        I18n.with_locale(@locale) { @config.enum_label_for(model, dimension.column, value) }.then { |text| text if usable?(text) } ||
+        host_enum(model, dimension.column, value) ||
+        value.humanize
+    end
+
+    def host_enum(model, column, value)
+      key = model.lookup_ancestors.map { |ancestor| "activerecord.attributes.#{ancestor.model_name.i18n_key}/#{column}.#{value}" }.find { |candidate| exists?(candidate) }
+      return unless key
+
+      text = I18n.t(key, locale: @locale)
+      text if usable?(text)
+    end
+
+    # The model, the dataset and the dimension a field reads: its own, or the end of its path.
+    def column_of(dataset, field_name)
+      *steps, name = field_name.to_s.split(".")
+      owner = steps.empty? ? registered(dataset) : hop_for(registered(dataset), steps)&.target
+      dimension = owner&.dimensions&.[](name.to_sym)
+      [ (model_class(owner) if dimension), owner, dimension ]
+    end
 
     def dimension_found(dataset, name)
       declared = dataset&.dimensions&.[](name.to_sym)

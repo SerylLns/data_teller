@@ -39,6 +39,7 @@ module DataTeller
       @roles_resolver = nil
       @current_user_resolver = nil
       @locale_resolver = nil
+      @enum_label_resolver = nil
       @llm = nil
       @router_llm = nil
       @authorization = nil
@@ -173,6 +174,14 @@ module DataTeller
       @locale_resolver = block
     end
 
+    # c.enum_label { |model, column, value| model.human_enum(column, value) } — the host's own way to label an enum value, for a host
+    # whose convention is not the one Rails reads (ADR 0017 D2). Optional.
+    def enum_label(&block)
+      raise ConfigurationError, "enum_label needs a block: c.enum_label { |model, column, value| ... }" unless block
+
+      @enum_label_resolver = block
+    end
+
     # c.authorization :pundit — the adapter itself is validated by the authorization ticket (T33).
     def authorization(adapter = nil)
       @authorization = adapter unless adapter.nil?
@@ -208,6 +217,14 @@ module DataTeller
       @current_user_resolver&.call(request)
     rescue StandardError => e
       Rails.logger&.error("[DataTeller] current_user failed, treating as nobody: #{e.class}")
+      nil
+    end
+
+    # nil when the host has no hook or its hook gives nothing usable. Its errors are logged and never break an answer: the label falls back.
+    def enum_label_for(model, column, value)
+      @enum_label_resolver&.call(model, column, value)
+    rescue StandardError => e
+      Rails.logger&.error("[DataTeller] enum_label failed for #{model.name}##{column}, using the next label: #{e.class}")
       nil
     end
 

@@ -86,6 +86,51 @@ RSpec.describe DataTeller::Labels do
     expect(labels.metric_found(:orders, :count).source).to eq(:override)
   end
 
+  # ADR 0017 D2: the gem's key, the host's hook, the form Rails reads, the value made readable.
+  describe "values" do
+    it "labels an enum value, own or through a path, and leaves any other value as stored" do
+      expect(labels.value(:orders, :status, "paid")).to eq("Paid")
+      expect(labels.value(:orders, :channel, "web")).to eq("Web")
+      expect(labels.value(:orders, "customer.city", "lyon")).to eq("lyon")
+      expect(labels.value(:orders, :total_cents, 1200)).to eq(1200)
+      expect(labels.value(:orders, :status, nil)).to be_nil
+      expect(labels.value(:orders, :status, true)).to eq("Oui")
+    end
+
+    it "reads the form human_attribute_name reads, the model's own key only" do
+      translate(activerecord: { attributes: { "order/status": { paid: "Payée" }, status: { shipped: "Expédiée" } } })
+
+      expect(labels.value(:orders, :status, "paid")).to eq("Payée")
+      expect(labels.value(:orders, :status, "shipped")).to eq("Shipped")
+    end
+
+    context "with the host's hook" do
+      let(:config) { DataTeller.config.dup }
+
+      subject(:labels) { described_class.new(locale: :fr, config: config) }
+
+      it "uses it before the form Rails reads, after the gem's key" do
+        config.enum_label { |model, column, value| "#{model.name}.#{column}.#{value} en #{I18n.locale}" }
+        translate(activerecord: { attributes: { "order/status": { paid: "Payée" } } })
+        translate(data_teller: { datasets: { orders: { values: { status: { cancelled: "Annulée" } } } } })
+
+        expect(labels.value(:orders, :status, "paid")).to eq("Order.status.paid en fr")
+        expect(labels.value(:orders, :status, "cancelled")).to eq("Annulée")
+      end
+
+      it "moves on when it fails, gives nothing, or gives the string of a missing translation" do
+        allow(Rails.logger).to receive(:error)
+        translate(activerecord: { attributes: { "order/status": { paid: "Payée" } } })
+
+        [ -> { raise "boom" }, -> { nil }, -> { 42 }, -> { "  " }, -> { I18n.t("activerecord.enums.order.status.paid") } ].each do |hook|
+          config.enum_label { |*| hook.call }
+          expect(described_class.new(locale: :fr, config: config).value(:orders, :status, "paid")).to eq("Payée")
+        end
+        expect(Rails.logger).to have_received(:error).with(/enum_label failed for Order#status.*RuntimeError/)
+      end
+    end
+  end
+
   describe ".missing" do
     it "lists, per locale and dataset, the names shown made readable" do
       translate(activerecord: { models: { order: "Commande" }, attributes: { order: { status: "Statut" } } })

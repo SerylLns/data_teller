@@ -1,6 +1,10 @@
 en:
   data_teller:
-    # Labels (ADR 0017): the only metric every dataset has. The host overrides any label under data_teller.datasets.
+    # Labels (ADR 0017). The host overrides them, and labels its own names, under data_teller.datasets.
+    values:
+      "true": Yes
+      "false": No
+    # The metric every dataset has.
     metrics:
       count: Count
     palette:
