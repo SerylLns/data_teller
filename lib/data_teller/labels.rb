@@ -1,0 +1,149 @@
+module DataTeller
+  # What the palette shows instead of declared names (ADR 0017). Each label is the first that exists, in this locale: the gem's key, an
+  # override the host writes under data_teller.datasets; then the host's own ActiveRecord translations; then the name made readable,
+  # never the raw identifier. Built per request: the labels are memoised for one locale.
+  class Labels
+    PATH_SEPARATOR = " › ".freeze
+
+    # Where a label was found, for `rake data_teller:check` to list the names that fall back (ADR 0017 D1).
+    Found = Data.define(:text, :source)
+
+    # For `rake data_teller:check` (ADR 0017 D1): per locale, the names shown as made readable because nothing translates them.
+    # Warnings only: a readable name is a fine label in English, and a missing label never stops an app.
+    def self.missing(registry:, tenant_model_name:, locales: I18n.available_locales)
+      locales.flat_map do |locale|
+        labels = new(locale: locale, registry: registry, tenant_model_name: tenant_model_name)
+        registry.datasets.filter_map do |dataset|
+          names = labels.readable_names(dataset)
+          "labels (#{locale}): dataset #{dataset.name}: no label for #{names.join(', ')}, shown made readable" if names.any?
+        end
+      end
+    end
+
+    def initialize(locale: I18n.locale, registry: DataTeller.registry, tenant_model_name: DataTeller.config.tenant_model_name)
+      @locale = locale
+      @registry = registry
+      @tenant_model_name = tenant_model_name
+      @memo = {}
+    end
+
+    def dataset(name) = dataset_found(name).text
+    def metric(dataset, name) = metric_found(dataset, name).text
+    def segment(dataset, name) = segment_found(dataset, name).text
+
+    # An own dimension (status) or a path (customer.city), each part labelled: "Customer › City".
+    def field(dataset, name) = field_found(dataset, name).text
+
+    def dataset_found(name)
+      memo(:dataset, name) do
+        override("datasets.#{name}.label") ||
+          host_model(registered(name)) ||
+          readable(name)
+      end
+    end
+
+    def metric_found(dataset, name)
+      memo(:metric, dataset, name) do
+        override("datasets.#{dataset}.metrics.#{name}") ||
+          (gem_key("metrics.count") if name.to_s == "count") ||
+          readable(name)
+      end
+    end
+
+    def segment_found(dataset, name)
+      memo(:segment, dataset, name) { override("datasets.#{dataset}.segments.#{name}") || readable(name) }
+    end
+
+    def field_found(dataset, name)
+      memo(:field, dataset, name) do
+        *steps, dimension = name.to_s.split(".")
+        next dimension_found(registered(dataset), dimension) if steps.empty?
+
+        hop = hop_for(registered(dataset), steps)
+        next readable(name.to_s.tr(".", " ")) unless hop
+
+        parts = steps.each_with_index.map do |step, index|
+          association_found(index.zero? ? registered(dataset) : hop.via[index - 1], step, hop.via[index])
+        end
+        parts << dimension_found(hop.target, dimension)
+        Found.new(text: parts.map(&:text).join(PATH_SEPARATOR), source: parts.map(&:source).include?(:readable) ? :readable : :translated)
+      end
+    end
+
+    def readable_names(dataset)
+      [
+        ("the dataset" if dataset_found(dataset.name).source == :readable),
+        *[ :count, *dataset.metrics.keys ].uniq.filter_map { |name| "metric #{name}" if metric_found(dataset.name, name).source == :readable },
+        *dataset.dimensions.keys.filter_map { |name| name.to_s if field_found(dataset.name, name).source == :readable },
+        *dataset.segments.keys.filter_map { |name| "segment #{name}" if segment_found(dataset.name, name).source == :readable }
+      ].compact
+    end
+
+    private
+
+    def dimension_found(dataset, name)
+      declared = dataset&.dimensions&.[](name.to_sym)
+      override("datasets.#{dataset&.name}.dimensions.#{name}") ||
+        (host_attribute(dataset, declared.column) if declared) ||
+        readable(name)
+    end
+
+    # The association's own translation, else the name of the model it reaches, singular: "Customer", not "Customers".
+    def association_found(dataset, step, target)
+      host_attribute(dataset, step) || host_model(target, count: 1) || readable(step)
+    end
+
+    def override(key) = gem_key(key)
+
+    # Looked up before it is read: whether I18n.t raises or answers "Translation missing" on a missing key is the host's setting.
+    def gem_key(key)
+      return unless exists?("data_teller.#{key}")
+
+      text = I18n.t("data_teller.#{key}", locale: @locale)
+      Found.new(text: text, source: :override) if usable?(text)
+    end
+
+    # model_name.human always answers, with the class name when nothing is translated, so the key is looked up first.
+    def host_model(dataset, count: 2)
+      klass = model_class(dataset)
+      return unless klass && klass.lookup_ancestors.any? { |ancestor| exists?("activerecord.models.#{ancestor.model_name.i18n_key}") }
+
+      text = klass.model_name.human(count: count, locale: @locale)
+      Found.new(text: text, source: :host) if usable?(text)
+    end
+
+    # The model's own key only: human_attribute_name also reads attributes.<name>, shared by every model, where a word may mean
+    # something else.
+    def host_attribute(dataset, attribute)
+      klass = model_class(dataset)
+      return unless klass && klass.lookup_ancestors.any? { |ancestor| exists?("activerecord.attributes.#{ancestor.model_name.i18n_key}.#{attribute}") }
+
+      text = klass.human_attribute_name(attribute, locale: @locale)
+      Found.new(text: text, source: :host) if usable?(text)
+    end
+
+    def readable(name) = Found.new(text: name.to_s.humanize, source: :readable)
+
+    def exists?(key) = I18n.exists?(key, @locale)
+
+    # A key that holds a tree (`dimensions:` with children) is not a label, nor is the string I18n returns for a missing key.
+    def usable?(text) = text.is_a?(String) && !text.strip.empty? && !text.start_with?("Translation missing")
+
+    def registered(name) = @registry.dataset(name.to_sym)
+
+    def model_class(dataset) = dataset && ModelLookup.active_record_class(dataset.model_name)
+
+    def hop_for(dataset, steps)
+      return unless dataset
+
+      hops = memo(:hops, dataset.name) do
+        DimensionPaths.hops(dataset, registry: @registry, tenant_model_name: @tenant_model_name)
+      end
+      hops.find { |hop| hop.steps.map(&:to_s) == steps }
+    end
+
+    def memo(*key)
+      @memo.fetch(key) { @memo[key] = yield }
+    end
+  end
+end

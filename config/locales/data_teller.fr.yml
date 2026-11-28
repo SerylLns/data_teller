@@ -1,5 +1,8 @@
 fr:
   data_teller:
+    # Labels (ADR 0017): the only metric every dataset has. The host overrides any label under data_teller.datasets.
+    metrics:
+      count: Nombre
     palette:
       trigger: Poser une question
       placeholder: Posez une question sur vos données…

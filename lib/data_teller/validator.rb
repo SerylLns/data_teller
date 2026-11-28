@@ -49,6 +49,7 @@ module DataTeller
       # Only on valid declarations: the grants are computed from them, and a missing column would be reported twice.
       @errors.concat(RoleValidator.new(config: @config, registry: @registry).call) if @schema && @errors.empty?
       @errors.concat(RowSecurityValidator.new(config: @config, registry: @registry).call) if @schema && @errors.empty?
+      @warnings.concat(Labels.missing(registry: @registry, tenant_model_name: @config.tenant_model_name)) if @schema && @errors.empty?
 
       Report.new(errors: @errors.freeze, warnings: @warnings.freeze, config: @config, registry: @registry)
     end
