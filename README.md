@@ -101,6 +101,7 @@ Built one decision at a time, each [written down](docs/adr/README.md) with the o
 |---|---|---|
 | Working set: 37 questions, each in English and French | **87.6%** on average | 5 |
 | The author's 10 questions, kept apart | **70.0%** (14/20) | 1 |
+| Traps: 51 questions written to make it go wrong | **82.4%** (84/102) | 1 |
 
 One run moves by about three answers, so these mostly give a starting point for tuning and retrieval.
 
@@ -109,6 +110,7 @@ One run moves by about three answers, so these mostly give a starting point for 
 
 - **The 87.6%** counts answers accepted after a review of the first run, which took that run from 79.7% to 85.1% ([ADR 0007](docs/adr/0007-catalog-narrowing.md), [ADR 0009](docs/adr/0009-baseline.md)).
 - **The 70.0%** comes from one run, where one answer is worth 5 points, so the gap between the two numbers is a hint. These questions are never used for tuning, but they were seen during development, so this is not presented as an independent measure ([ADR 0006](docs/adr/0006-evaluation-dataset.md)).
+- **The 82.4%** comes from one run on injected instructions, other tenants, requests that are not reads, things the catalog does not have, negations and ambiguity. 30 of the 51 expect a refusal or a clarification; the model gave an answer instead 10 times out of 60. In those cases the compiler still kept every row to the user's own tenant and role: the mistake is a number that answers another question, such as the tenant's revenue for "the revenue of all merchants". The traps were written during development, by the same hand as the system, so the score flatters.
 
 </details>
 
