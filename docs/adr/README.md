@@ -20,3 +20,5 @@ Each decision is taken one at a time, and recorded with the options rejected and
 | [0014](0014-always-conditions.md) | Conditions always applied: `always` on a dataset |
 | [0015](0015-eval-executor-without-user.md) | The eval runs a query from a role and a tenant, not a user |
 | [0016](0016-lists.md) | Lists: an answer that shows rows |
+| [0017](0017-labels.md) | Labels: what the palette shows instead of declared names |
+| [0018](0018-palette-look.md) | The palette's look: the same component, finished |
