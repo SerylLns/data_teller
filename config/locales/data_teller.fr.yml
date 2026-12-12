@@ -25,6 +25,7 @@ fr:
       trigger: Poser une question
       placeholder: Posez une question sur vos données…
       submit: Demander
+      examples: Exemples
       close: Fermer
       error: Une erreur est survenue. Merci de réessayer.
     outcome:

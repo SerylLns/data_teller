@@ -84,6 +84,22 @@ RSpec.describe DataTeller::Configuration do
     end
   end
 
+  describe "#examples_for" do
+    it "gives the host's questions: strings, trimmed, at most five, none too long" do
+      config.examples { |user| [ " Orders this month? ", "", nil, 42, "x" * 121, *("a".."f").map { |letter| "#{user} #{letter}" } ] }
+
+      expect(config.examples_for("admin")).to eq([ "Orders this month?", "admin a", "admin b", "admin c", "admin d" ])
+    end
+
+    it "gives none without the block, or when the block fails" do
+      expect(config.examples_for("admin")).to eq([])
+
+      config.examples { |_user| raise "boom" }
+      expect(config.examples_for("admin")).to eq([])
+      expect { config.examples }.to raise_error(DataTeller::ConfigurationError, /needs a block/)
+    end
+  end
+
   describe "#locale_for" do
     it "gives a locale the gem has sentences for" do
       config.locale { |user| user }

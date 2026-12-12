@@ -10,7 +10,7 @@ module DataTeller
 
       # The labels in the language of the answers. Without a c.locale, the page's own.
       I18n.with_locale(DataTeller.config.locale_for(user)) do
-        safe_join([ data_teller_assets, data_teller_element(mode || DataTeller.config.ui.mode) ])
+        safe_join([ data_teller_assets, data_teller_element(mode || DataTeller.config.ui.mode, DataTeller.config.examples_for(user)) ])
       end
     end
 
@@ -27,9 +27,11 @@ module DataTeller
       ])
     end
 
-    def data_teller_element(mode)
+    # The examples are the host's own text, set by the script as text, never as markup.
+    def data_teller_element(mode, examples)
       ui = DataTeller.config.ui
       content_tag("data-teller-palette", nil, data: {
+        examples: examples.presence, examples_label: t("data_teller.palette.examples"),
         mode: mode, theme: ui.theme, shortcut: ui.keyboard_shortcut,
         endpoint: Engine.routes.url_helpers.ask_path, rows_endpoint: Engine.routes.url_helpers.rows_path, csrf_token: form_authenticity_token,
         trigger: t("data_teller.palette.trigger"), placeholder: t("data_teller.palette.placeholder"),

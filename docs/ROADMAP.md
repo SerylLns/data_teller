@@ -81,7 +81,7 @@ Legend: `[dep]` new dependency, `[sec]` security-relevant, `[perf]` performance-
 ## M5 — Trust UX
 - **T28 Deterministic explanation** (i18n templates, escaped values, says when a result is truncated). Missing I18n keys become warnings in `Report#warnings`, empty until then. `[sec]`
 - **T29 Clarification + refusal** (ADR 0001 D5).
-- **T30 Engine endpoint + production UI** (builds on T13b).
+- **T30 Engine endpoint + production UI** (builds on T13b). The look is done (2026-12-12, [ADR 0018](adr/0018-palette-look.md)): chips, one value shown large, clickable clarification options, examples written by the host. Left: the JS loaded on first open, a browser test.
 
 ## M6 — Hardening & release
 - **T31b Full adversarial suite** incl. prompt injection; shipped as shared examples. `[sec]`

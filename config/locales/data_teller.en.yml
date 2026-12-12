@@ -25,6 +25,7 @@ en:
       trigger: Ask a question
       placeholder: Ask about your data…
       submit: Ask
+      examples: Examples
       close: Close
       error: Something went wrong. Please try again.
     outcome:

@@ -52,6 +52,31 @@ The line over an answer says what was understood, filters included. A value from
 - `time_zone { |account| account.time_zone }` in `c.tenant` sets what "today" means for a tenant.
 - `c.locale { |user| user.locale }` sets the language of the palette. English and French are included.
 
+## The palette: examples and colors
+
+```ruby
+c.examples { |user| [ "How many orders this month?", "Revenue by channel this year" ] }
+```
+
+The palette offers these when it opens, at most five; a click asks one, as that user. Write them in your users' words and language: the
+block gets the user, so they can follow a role or a locale. Without it the palette opens empty ([ADR 0018](adr/0018-palette-look.md)).
+
+The palette brings its own stylesheet and takes its font from your page. To match your colors, set its variables in your CSS:
+
+```css
+data-teller-palette {
+  --dt-accent: #0a7d5a;        /* buttons, focus, clarification options */
+  --dt-accent-soft: #e3f4ee;   /* behind a clarification option */
+  --dt-background: #ffffff;
+  --dt-surface: #f3f4f7;       /* chips, hover */
+  --dt-text: #171a21;
+  --dt-muted: #5b6270;
+  --dt-border: #dfe2e8;
+}
+```
+
+`c.ui.theme = :light`, `:dark` or `:system` (the default) picks the palette's own light or dark values.
+
 ## How heavy a question may be
 
 ```ruby

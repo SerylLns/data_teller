@@ -409,6 +409,23 @@ RSpec.describe "the palette", type: :request do
       expect(page.css("[style]")).to be_empty
     end
 
+    # ADR 0018 D2: the host's own questions, as data for the script. Text, so a tag in one stays text.
+    it "carries the host's examples as data, and nothing when there are none" do
+      sign_in(acme, "admin")
+      config = DataTeller.config.dup.tap { |copy| copy.examples { |_user| [] } }
+      allow(DataTeller).to receive(:config).and_return(config)
+      get "/"
+      expect(Nokogiri::HTML(response.body).at("data-teller-palette")["data-examples"]).to be_nil
+
+      config.examples { |_user| [ "How many orders this month?", "<b>Revenue</b> by channel" ] }
+      get "/"
+
+      element = Nokogiri::HTML(response.body).at("data-teller-palette")
+      expect(JSON.parse(element["data-examples"])).to eq([ "How many orders this month?", "<b>Revenue</b> by channel" ])
+      expect(element["data-examples-label"]).to eq("Examples")
+      expect(response.body).not_to include("<b>Revenue</b>")
+    end
+
     it "can be put inline in one page" do
       sign_in(acme, "admin")
       get "/"

@@ -76,6 +76,9 @@ module DataTeller
     # Postgres row-level security on top of the compiler's tenant filter (T39, ADR 0005 D7). Needs database_role, which the
     # policies apply to: the boot refuses one without the other.
     CURRENCY = /\A[A-Z]{3}\z/
+    # Examples shown when the palette opens (ADR 0018 D2): few enough to read at a glance, short enough to fit on a line.
+    EXAMPLES = 5
+    EXAMPLE_LENGTH = 120
 
     # c.currency = "EUR" — the currency of every tenant's amounts, unless the tenant block says it per tenant (ADR 0017 D4).
     def currency=(value)
@@ -197,6 +200,14 @@ module DataTeller
       @locale_resolver = block
     end
 
+    # c.examples { |user| [ "How many orders this month?" ] } — questions the palette offers when it opens, written by the host in its
+    # users' words (ADR 0018 D2). A click asks one, as that user. Optional: without it the palette opens empty.
+    def examples(&block)
+      raise ConfigurationError, "examples needs a block: c.examples { |user| [ \"How many orders this month?\" ] }" unless block
+
+      @examples_resolver = block
+    end
+
     # c.enum_label { |model, column, value| model.human_enum(column, value) } — the host's own way to label an enum value, for a host
     # whose convention is not the one Rails reads (ADR 0017 D2). Optional.
     def enum_label(&block)
@@ -252,6 +263,15 @@ module DataTeller
     end
 
     # nil means the app's default. So does a locale the gem has no sentences for: the user would read raw translation errors.
+    # At most five, each a question the endpoint would take: anything else the block returns is left out.
+    def examples_for(user)
+      Array(@examples_resolver&.call(user)).select { |example| example.is_a?(String) && example.strip.length.between?(1, EXAMPLE_LENGTH) }
+                                           .map(&:strip).uniq.first(EXAMPLES)
+    rescue StandardError => e
+      Rails.logger&.error("[DataTeller] examples failed, showing none: #{e.class}")
+      []
+    end
+
     def locale_for(user)
       locale = @locale_resolver&.call(user).presence
       return nil unless locale && I18n.available_locales.map(&:to_s).include?(locale.to_s)
