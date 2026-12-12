@@ -50,6 +50,7 @@ module DataTeller
       @errors.concat(RoleValidator.new(config: @config, registry: @registry).call) if @schema && @errors.empty?
       @errors.concat(RowSecurityValidator.new(config: @config, registry: @registry).call) if @schema && @errors.empty?
       @warnings.concat(Labels.missing(registry: @registry, tenant_model_name: @config.tenant_model_name)) if @schema && @errors.empty?
+      @warnings.concat(Labels.shared(registry: @registry, tenant_model_name: @config.tenant_model_name, config: @config)) if @schema && @errors.empty?
 
       Report.new(errors: @errors.freeze, warnings: @warnings.freeze, config: @config, registry: @registry)
     end

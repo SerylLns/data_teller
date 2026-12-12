@@ -231,6 +231,16 @@ RSpec.describe DataTeller::Labels do
     end
   end
 
+  describe ".shared" do
+    it "lists the values of an enum that would read the same in a breakdown" do
+      translate(activerecord: { attributes: { "order/status": { shipped: "Terminée", delivered: "Terminée", paid: "Payée" } } })
+      warnings = described_class.shared(registry: DataTeller.registry, tenant_model_name: "Account", locales: %i[fr en])
+
+      expect(warnings).to eq([ 'labels (fr): dataset orders: status shows shipped and delivered as "Terminée"; ' \
+                               "give one its own label under data_teller.datasets.orders.values.status" ])
+    end
+  end
+
   describe ".missing" do
     it "lists, per locale and dataset, the names shown made readable" do
       translate(activerecord: { models: { order: "Commande" }, attributes: { order: { status: "Statut" } } })

@@ -20,6 +20,22 @@ module DataTeller
       end
     end
 
+    # For `rake data_teller:check`: per locale, the values of one enum that share a label. Two rows of a breakdown would read the
+    # same ("Done" twice, for checked_out and completed), each with its own number, and nothing tells them apart.
+    def self.shared(registry:, tenant_model_name:, config: DataTeller.config, locales: I18n.available_locales)
+      locales.flat_map do |locale|
+        labels = new(locale: locale, registry: registry, tenant_model_name: tenant_model_name, config: config)
+        registry.datasets.flat_map do |dataset|
+          dataset.dimensions.keys.flat_map do |name|
+            labels.shared_values(dataset, name).map do |label, values|
+              "labels (#{locale}): dataset #{dataset.name}: #{name} shows #{values.join(' and ')} as #{label.inspect}; " \
+                "give one its own label under data_teller.datasets.#{dataset.name}.values.#{name}"
+            end
+          end
+        end
+      end
+    end
+
     def initialize(locale: I18n.locale, registry: DataTeller.registry, tenant_model_name: DataTeller.config.tenant_model_name,
                    config: DataTeller.config, currency: nil)
       @locale = locale
@@ -140,6 +156,13 @@ module DataTeller
 
     # Whether the dataset has this field, own or through a path: a clarification option names one without its dataset.
     def field?(dataset, name) = !column_of(dataset, name)[2].nil?
+
+    # The labels several values of an enum share, each with those values.
+    def shared_values(dataset, name)
+      model, _owner, dimension = column_of(dataset.name, name)
+      values = model&.defined_enums&.[](dimension.column)&.keys || []
+      values.group_by { |value| value(dataset.name, name, value) }.select { |_label, same| same.size > 1 }
+    end
 
     def readable_names(dataset)
       [
