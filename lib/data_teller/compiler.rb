@@ -218,11 +218,29 @@ module DataTeller
       when "in" then attribute.in(value.map { |one| bound(klass, column, one) })
       when "not_in" then attribute.not_in(value.map { |one| bound(klass, column, one) })
       when "contains" then attribute.matches(bound(klass, column, "%#{klass.sanitize_sql_like(value)}%"))
-      when "is_null" then attribute.eq(nil)
+      when "is_null"
+        refuse_null_through_optional(found)
+        attribute.eq(nil)
       when "is_not_null" then attribute.not_eq(nil)
       # An operator added to the format without its SQL here must not silently become no condition at all.
       else raise Refused.new(:unsupported_query, "unknown operator")
       end
+    end
+
+    # The joins are inner: a row with no parent is gone before "is null" is read, so "orders with no coupon" would count 0 instead
+    # of every order without one. Refused rather than answered wrong, until paths through an optional parent are decided as a whole.
+    def refuse_null_through_optional(found)
+      ModelLookup.follow(@klass, found.steps) do |_current, _step, reflection|
+        next if reflection.belongs_to? && !optional?(reflection)
+
+        raise Refused.new(:unsupported_query, "is_null through an optional association would leave out the rows it asks for")
+      end
+    end
+
+    def optional?(reflection)
+      return true if reflection.options[:optional]
+
+      !reflection.options.fetch(:required) { reflection.active_record.belongs_to_required_by_default }
     end
 
     def bound(klass, column, value)

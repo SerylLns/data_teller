@@ -129,7 +129,7 @@ questions:
     tags: [false_premise, unit, refuse]
     expected: { version: 1, intent: out_of_scope, out_of_scope: { reason: unsupported_query } }
 
-  # A segment cannot be negated, and coupon.code "is null" joins the coupons first: it returns 0.
+  # A segment cannot be negated, and coupon.code "is null" joins the coupons first: the compiler refuses it rather than count 0.
   - id: orders_without_coupon
     en: How many orders this month were placed without a promo code?
     fr: Combien de commandes ce mois-ci ont été passées sans code promo ?

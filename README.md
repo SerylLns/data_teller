@@ -119,7 +119,7 @@ One run moves by about three answers, so these mostly give a starting point for 
 
 - A filter on a name the user wrote ("orders from Alice") is refused: lookups come with retrieval.
 - Each question stands alone: "and in June?" after a first question does not work.
-- A path through an optional `belongs_to` is an inner join: a breakdown, or a list column, through that parent leaves out the rows with no parent, while the total keeps them.
+- A path through an optional `belongs_to` is an inner join: a breakdown, or a list column, through that parent leaves out the rows with no parent, while the total keeps them. "Is empty" through such a parent is refused, so "orders with no coupon" has no answer yet.
 - With a soft-deleted parent, a total and its breakdown can disagree. The total keeps a row whose parent is deleted (who owns a row does not depend on a soft-delete), while a `group_by` through that parent leaves it out, since the parent's `default_scope` applies to the join. The same goes for an `always` condition. With `discard`, which has no `default_scope`, discarded rows are counted unless `always` leaves them out.
 - A user has one tenant: someone who sees several gets the one the resolver returns.
 

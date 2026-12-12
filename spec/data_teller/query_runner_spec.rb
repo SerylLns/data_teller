@@ -388,6 +388,15 @@ RSpec.describe DataTeller::QueryRunner do
       expect(value_of(answer(filters: [ filter("customer.city", "is_not_null") ]))).to eq(1)
     end
 
+    # The join is inner: orders without a coupon are gone before the test, and the count would be 0.
+    it "refuses is_null through an optional association instead of counting 0" do
+      outcome = run_query(answer(filters: [ filter("coupon.code", "is_null") ]))
+
+      expect(outcome.status).to eq(:refused)
+      expect(outcome.refusal.reason).to eq(:unsupported_query)
+      expect(run_query(answer(filters: [ filter("coupon.code", "is_not_null") ])).status).to eq(:answered)
+    end
+
     it "applies segments, and combines everything with AND" do
       expect(value_of(answer(filters: [ { "segment" => "paid" } ]))).to eq(2)
       expect(value_of(answer(filters: [ { "segment" => "open" }, filter("customer.city", "eq", "Lyon") ]))).to eq(1)

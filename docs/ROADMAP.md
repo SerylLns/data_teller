@@ -103,7 +103,7 @@ Legend: `[dep]` new dependency, `[sec]` security-relevant, `[perf]` performance-
   - **Questions asking for a list** ("show me the ...") are the first a user types, and got the generic refusal: lists were out of scope
     (ADR 0004 D2). Taken up by T44.
   - **A path through an optional `belongs_to`** drops the rows with no parent (inner join): a total and a breakdown by that parent disagree
-    silently. More common than the soft-delete case the README notes.
+    silently. More common than the soft-delete case the README notes. `is_null` through one counted 0 and is refused since 2026-12-12; the join itself is still to decide.
   - **A user who sees several tenants.** The tenant resolver returns one; such users get the narrower view.
   - **The catalog lists enum values an `always` condition hides**; filtering on one returns 0.
   - **The quick start does not show `c.current_user`**: without it the palette renders nothing and the endpoint answers 401, with no message (T41).
