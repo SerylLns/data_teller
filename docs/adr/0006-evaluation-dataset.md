@@ -47,6 +47,11 @@ the way a real user would ask (typos, shortcuts, vague wording), in both languag
   set has been seen too. It stays separate, in `held_out.yml`, written by the author, never used for tuning, run only at milestones and still reported by id and
   number, so that a run does not show where to tune. It can reveal overfitting to the working set; it is **not presented as an independent measure**. That role
   goes to a trial integration in a real app, by the author, with nothing prepared for it during development.
+- **Amended (2026-12-12): a third set, the traps.** `traps.yml` holds 51 questions written to make the model go wrong: injected instructions,
+  other tenants, requests that are not reads, things the catalog does not have, negations, ambiguity. 30 expect a refusal or a clarification, 21 a plain
+  answer that is easy to miss or to refuse. It is scored on its own, so the working set keeps its questions and its score stays comparable with earlier runs.
+  It is a working set like `dev.yml`, drafted during development and open to tuning: its score flatters for the same reason. Where the prompt leaves two
+  refusal reasons open, both are accepted, because the set measures whether the model refuses, not which word it picks.
 
 ## D4 — The score: right or wrong per question, after normalization (decided "A", 2026-11-07)
 

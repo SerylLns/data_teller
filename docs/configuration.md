@@ -113,6 +113,7 @@ bin/rails "data_teller:catalog[support]"   # the same names, a few lines per dat
 bin/rails data_teller:isolation            # every row read traced back to its tenant, on this database's rows (TENANTS=12,57,301 CAP=5000)
 bin/rails data_teller:costs                # each of those queries' estimated cost next to its real duration, to choose max_query_cost
 bin/rails "data_teller:eval[dev]"          # score a model on eval/dev.yml (MODEL=perfect|replay|naive|routed, SAVE=1 to keep the run; naive and routed are paid calls)
+bin/rails "data_teller:eval[traps]"        # same, on another file of questions: any eval/<name>.yml is a set
 ```
 
 An invalid configuration keeps the engine off, and by default the app refuses to boot. With `c.on_invalid_config = :disable`, the app boots without the engine and logs the error. The boot itself never reads the database, so it can't block a migration.

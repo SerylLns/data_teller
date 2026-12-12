@@ -10,7 +10,7 @@ RSpec.describe "evaluation dataset" do
   QUESTION_KEYS = %w[id role en fr tags expected also_accepted].freeze
 
   # held_out.yml is the author's (ADR 0006 D3). Checked like the rest when it exists, and reported by id only.
-  def self.splits = %w[dev held_out].select { |split| EVAL_DIR.join("#{split}.yml").exist? }
+  def self.splits = %w[dev traps held_out].select { |split| EVAL_DIR.join("#{split}.yml").exist? }
 
   def load_split(split) = YAML.safe_load_file(EVAL_DIR.join("#{split}.yml"))
   def queries_of(question) = [ question["expected"], *question["also_accepted"] ]
