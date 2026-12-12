@@ -217,6 +217,30 @@ data-teller-palette .dt-message {
   margin: 0;
 }
 
+data-teller-palette .dt-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+data-teller-palette .dt-option {
+  background: var(--dt-accent-soft);
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: var(--dt-accent);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.9em;
+  padding: 0.4rem 0.8rem;
+}
+
+data-teller-palette .dt-option:hover {
+  border-color: var(--dt-accent);
+}
+
 data-teller-palette .dt-refusal {
   border-left: 3px solid var(--dt-border);
   color: var(--dt-muted);

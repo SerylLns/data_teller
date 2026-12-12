@@ -121,7 +121,7 @@ RSpec.describe "the palette", type: :request do
 
       ask
 
-      expect(response.body).to include("Which one did you mean?", "<li>Revenue</li>", "<li>Net revenue</li>")
+      expect(response.body).to include("Which one did you mean?", '<button type="button" class="dt-option">Revenue</button>', '<button type="button" class="dt-option">Net revenue</button>')
     end
 
     it "shows a translated refusal for what is out of scope" do

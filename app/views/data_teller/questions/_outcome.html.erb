@@ -31,7 +31,8 @@
   <% end %>
 <% when :clarify %>
   <p class="dt-message"><%= t("data_teller.outcome.clarify") %></p>
-  <ul class="dt-options"><% view.clarify_options.each do |option| %><li><%= option %></li><% end %></ul>
+  <%# A click asks again with the label added to the user's question (ADR 0018 D1): the label is ours, never the model's text. %>
+  <ul class="dt-options"><% view.clarify_options.each do |option| %><li><button type="button" class="dt-option"><%= option %></button></li><% end %></ul>
 <% when :out_of_scope %>
   <p class="dt-message dt-refusal"><%= t("data_teller.refusal.#{outcome.query.dig('out_of_scope', 'reason')}") %></p>
 <% else %>
