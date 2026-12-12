@@ -64,6 +64,12 @@ RSpec.describe DataTeller::AnswerView do
       expect(table.rows).to eq([ [ "November 2026", "Paid", "€1,234.56" ] ])
     end
 
+    it "marks the metric columns, which align right" do
+      table = view(answer(group_by: [ { "dimension" => "status" } ]), columns: %w[status count], rows: [ [ "paid", 2 ] ])
+
+      expect([ table.numeric?(0), table.numeric?(1) ]).to eq([ false, true ])
+    end
+
     it "labels a compare's previous value" do
       table = view(answer(metric: "revenue", compare: "previous_period"), columns: %w[revenue previous_revenue], rows: [ [ 100, nil ] ])
 
@@ -86,5 +92,37 @@ RSpec.describe DataTeller::AnswerView do
                 "clarify" => { "reason" => "ambiguous_metric", "options" => %w[orders invoices revenue net_revenue paid customer.city count] } }
 
     expect(view(clarify).clarify_options).to eq([ "Orders", "Invoices", "Revenue", "Net revenue", "Paid", "Customer › City", "Count" ])
+  end
+
+  # ADR 0018 D1: one value is shown large, with the change and the previous value when the question compares.
+  describe "an answer of one value" do
+    it "gives the value formatted, and nothing to compare without a comparison" do
+      single = view(answer(metric: "revenue"), columns: %w[revenue], rows: [ [ 123_450 ] ]).single
+
+      expect(single.to_h).to eq(value: "€1,234.50", previous: nil, change: nil, direction: :flat)
+    end
+
+    it "gives the change and its direction with a comparison" do
+      compared = answer(metric: "revenue", compare: "previous_period")
+
+      expect(view(compared, columns: %w[revenue previous_revenue], rows: [ [ 112_400, 100_000 ] ]).single.to_h)
+        .to eq(value: "€1,124.00", previous: "€1,000.00", change: "+12.4%", direction: :up)
+      expect(view(compared, columns: %w[revenue previous_revenue], rows: [ [ 50_000, 100_000 ] ]).single.to_h)
+        .to include(change: "-50.0%", direction: :down)
+    end
+
+    it "gives no percentage from zero, and no comparison with no previous value" do
+      compared = answer(metric: "revenue", compare: "previous_period")
+
+      expect(view(compared, columns: %w[revenue previous_revenue], rows: [ [ 100, 0 ] ]).single.to_h).to include(change: nil, direction: :up)
+      expect(view(compared, columns: %w[revenue previous_revenue], rows: [ [ 100, nil ] ]).single.to_h).to include(previous: nil, change: nil)
+    end
+
+    it "is not one for a breakdown, a list, several rows or no number" do
+      expect(view(answer(group_by: [ { "dimension" => "status" } ]), columns: %w[status count], rows: [ [ "paid", 2 ] ]).single).to be_nil
+      expect(view(answer, columns: %w[count], rows: [ [ 1 ], [ 2 ] ]).single).to be_nil
+      expect(view(answer(metric: "revenue"), columns: %w[revenue], rows: [ [ nil ] ]).single).to be_nil
+      expect(view({ "version" => 1, "intent" => "answer", "dataset" => "orders", "list" => true }, columns: %w[status], rows: [ [ "paid" ] ], list: true).single).to be_nil
+    end
   end
 end

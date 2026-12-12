@@ -1,6 +1,6 @@
 <%# A list's first page (ADR 0016). Escaped by ERB like every answer; the query and the cursor go back to the server as data attributes. %>
 <% result = outcome.result %>
-<p class="dt-understood"><%= [ *view.understood, view.period ].compact.join(" · ") %></p>
+<%= render "data_teller/questions/understood", view: view %>
 <% if result.rows.empty? %>
   <p class="dt-message"><%= t("data_teller.outcome.no_rows") %></p>
 <% else %>

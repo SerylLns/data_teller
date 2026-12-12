@@ -1,0 +1,2 @@
+<%# What was understood, one chip per part (ADR 0017 D5, ADR 0018 D1): labels and the user's own words, never the model's. %>
+<p class="dt-understood"><% [ *view.understood, view.period ].compact.each do |part| %><span class="dt-chip"><%= part %></span><% end %></p>

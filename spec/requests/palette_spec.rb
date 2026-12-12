@@ -67,7 +67,7 @@ RSpec.describe "the palette", type: :request do
 
       expect(response).to have_http_status(:ok)
       expect(response.media_type).to eq("text/html")
-      expect(response.body).to include("Orders · Count", "<td>2</td>")
+      expect(response.body).to include('<span class="dt-chip">Orders</span><span class="dt-chip">Count</span>', '<p class="dt-value">2</p>')
     end
 
     it "takes the role from the signed-in user: a member cannot read revenue, whatever the model answers" do

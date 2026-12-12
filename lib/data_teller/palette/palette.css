@@ -1,10 +1,13 @@
-/* A small stylesheet with custom properties, no framework (ADR 0002). Everything is under the element, so nothing leaks into the host. */
+/* A small stylesheet with custom properties, no framework (ADR 0002, ADR 0018). Everything is under the element, so nothing leaks into
+   the host. A host themes it by setting the --dt-* variables on data-teller-palette. */
 data-teller-palette {
   --dt-background: #ffffff;
-  --dt-text: #1c1e21;
-  --dt-muted: #5f6670;
-  --dt-border: #d5d9de;
+  --dt-surface: #f3f4f7;
+  --dt-text: #171a21;
+  --dt-muted: #5b6270;
+  --dt-border: #dfe2e8;
   --dt-accent: #2f5fd0;
+  --dt-accent-soft: #e8eefc;
   --dt-accent-text: #ffffff;
   color: var(--dt-text);
   font: inherit;
@@ -13,25 +16,28 @@ data-teller-palette {
 @media (prefers-color-scheme: dark) {
   data-teller-palette[data-theme="system"] {
     --dt-background: #1e2024;
+    --dt-surface: #2a2d33;
     --dt-text: #eceef1;
     --dt-muted: #a2a8b1;
     --dt-border: #3a3e45;
     --dt-accent: #7ea2f2;
+    --dt-accent-soft: #263453;
     --dt-accent-text: #10131a;
   }
 }
 
 data-teller-palette[data-theme="dark"] {
   --dt-background: #1e2024;
+  --dt-surface: #2a2d33;
   --dt-text: #eceef1;
   --dt-muted: #a2a8b1;
   --dt-border: #3a3e45;
   --dt-accent: #7ea2f2;
+  --dt-accent-soft: #263453;
   --dt-accent-text: #10131a;
 }
 
-data-teller-palette .dt-trigger,
-data-teller-palette .dt-submit {
+data-teller-palette .dt-trigger {
   background: var(--dt-accent);
   border: 0;
   border-radius: 6px;
@@ -44,12 +50,13 @@ data-teller-palette .dt-submit {
 data-teller-palette .dt-dialog {
   background: var(--dt-background);
   border: 1px solid var(--dt-border);
-  border-radius: 10px;
+  border-radius: 12px;
+  box-shadow: 0 16px 40px rgb(15 20 35 / 18%);
   color: var(--dt-text);
   margin: 12vh auto auto;
   max-height: 70vh;
-  max-width: 40rem;
-  padding: 1rem;
+  max-width: 42rem;
+  padding: 0;
   width: calc(100% - 2rem);
 }
 
@@ -57,66 +64,36 @@ data-teller-palette .dt-dialog::backdrop {
   background: rgb(0 0 0 / 45%);
 }
 
+/* The field is the palette's first line: no box of its own, a rule under it. */
 data-teller-palette .dt-form {
+  align-items: center;
+  border-bottom: 1px solid var(--dt-border);
   display: flex;
   gap: 0.5rem;
+  padding: 0.6rem 0.75rem 0.6rem 1rem;
 }
 
 data-teller-palette .dt-input {
-  background: var(--dt-background);
-  border: 1px solid var(--dt-border);
-  border-radius: 6px;
+  background: transparent;
+  border: 0;
   color: var(--dt-text);
   flex: 1;
   font: inherit;
+  font-size: 1.05em;
   min-width: 0;
-  padding: 0.5rem 0.7rem;
+  outline: 0;
+  padding: 0.35rem 0;
 }
 
-data-teller-palette .dt-output {
-  margin-top: 0.75rem;
-  overflow-x: auto;
-}
-
-data-teller-palette .dt-output:empty {
-  margin-top: 0;
-}
-
-data-teller-palette[aria-busy="true"] .dt-output {
-  opacity: 0.5;
-}
-
-data-teller-palette .dt-understood,
-data-teller-palette .dt-note {
+data-teller-palette .dt-input::placeholder {
   color: var(--dt-muted);
-  font-size: 0.875em;
-  margin: 0.25rem 0;
 }
 
-data-teller-palette .dt-message {
-  margin: 0.25rem 0;
+data-teller-palette .dt-form:focus-within {
+  border-bottom-color: var(--dt-accent);
 }
 
-data-teller-palette .dt-result {
-  border-collapse: collapse;
-  width: 100%;
-}
-
-data-teller-palette .dt-result th,
-data-teller-palette .dt-result td {
-  border-bottom: 1px solid var(--dt-border);
-  padding: 0.35rem 0.6rem;
-  text-align: left;
-}
-
-data-teller-palette .dt-list-footer {
-  align-items: center;
-  display: flex;
-  gap: 0.75rem;
-  justify-content: space-between;
-  margin-top: 0.5rem;
-}
-
+data-teller-palette .dt-submit,
 data-teller-palette .dt-more {
   background: transparent;
   border: 1px solid var(--dt-border);
@@ -124,7 +101,170 @@ data-teller-palette .dt-more {
   color: var(--dt-text);
   cursor: pointer;
   font: inherit;
+  font-size: 0.875em;
   padding: 0.35rem 0.8rem;
+}
+
+data-teller-palette .dt-submit:hover,
+data-teller-palette .dt-more:hover {
+  background: var(--dt-surface);
+}
+
+data-teller-palette :focus-visible {
+  outline: 2px solid var(--dt-accent);
+  outline-offset: 1px;
+}
+
+data-teller-palette .dt-input:focus-visible {
+  outline: 0;
+}
+
+data-teller-palette .dt-output {
+  display: grid;
+  gap: 0.7rem;
+  overflow-x: auto;
+  padding: 1rem;
+}
+
+data-teller-palette .dt-output:empty {
+  display: none;
+}
+
+data-teller-palette[data-mode="inline"] .dt-form,
+data-teller-palette[data-mode="inline"] .dt-output {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+/* While a question runs: lines in place of the answer. */
+data-teller-palette .dt-skeleton {
+  display: grid;
+  gap: 0.6rem;
+}
+
+data-teller-palette .dt-skeleton i {
+  animation: dt-pulse 1.2s ease-in-out infinite;
+  background: var(--dt-surface);
+  border-radius: 4px;
+  display: block;
+  height: 0.8rem;
+  width: 80%;
+}
+
+data-teller-palette .dt-skeleton i:first-child {
+  width: 45%;
+}
+
+data-teller-palette .dt-skeleton i:last-child {
+  width: 65%;
+}
+
+@keyframes dt-pulse {
+  50% { opacity: 0.45; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  data-teller-palette .dt-skeleton i {
+    animation: none;
+  }
+}
+
+data-teller-palette .dt-understood {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0;
+}
+
+data-teller-palette .dt-chip {
+  background: var(--dt-surface);
+  border-radius: 999px;
+  color: var(--dt-muted);
+  font-size: 0.8em;
+  padding: 0.15rem 0.6rem;
+}
+
+data-teller-palette .dt-value {
+  font-size: 2.2em;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  line-height: 1.1;
+  margin: 0;
+}
+
+data-teller-palette .dt-delta,
+data-teller-palette .dt-note {
+  color: var(--dt-muted);
+  font-size: 0.875em;
+  margin: 0;
+}
+
+/* An arrow and no color: the gem cannot tell a good rise from a bad one (ADR 0018 D1). */
+data-teller-palette .dt-change {
+  color: var(--dt-text);
+  font-weight: 600;
+}
+
+data-teller-palette .dt-up::before {
+  content: "▲ ";
+}
+
+data-teller-palette .dt-down::before {
+  content: "▼ ";
+}
+
+data-teller-palette .dt-message {
+  margin: 0;
+}
+
+data-teller-palette .dt-refusal {
+  border-left: 3px solid var(--dt-border);
+  color: var(--dt-muted);
+  padding-left: 0.75rem;
+}
+
+data-teller-palette .dt-result {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  width: 100%;
+}
+
+data-teller-palette .dt-result th {
+  border-bottom: 1px solid var(--dt-border);
+  color: var(--dt-muted);
+  font-size: 0.75em;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  padding: 0.3rem 0.6rem;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+data-teller-palette .dt-result td {
+  border-bottom: 1px solid var(--dt-border);
+  padding: 0.45rem 0.6rem;
+  text-align: left;
+}
+
+data-teller-palette .dt-result tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+data-teller-palette .dt-result .dt-num {
+  text-align: right;
+}
+
+data-teller-palette .dt-list {
+  display: grid;
+  gap: 0.5rem;
+}
+
+data-teller-palette .dt-list-footer {
+  align-items: center;
+  display: flex;
+  gap: 0.75rem;
+  justify-content: space-between;
 }
 
 data-teller-palette .dt-more:disabled {

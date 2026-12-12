@@ -5,16 +5,22 @@
   <% if result.respond_to?(:list?) %>
   <%= render "data_teller/questions/list", outcome: outcome, view: view %>
   <% else %>
-  <p class="dt-understood"><%= [ *view.understood, view.period ].compact.join(" · ") %></p>
+  <%= render "data_teller/questions/understood", view: view %>
   <%# Every group hidden is not "nothing matches": the note below says why the table is empty (ADR 0012 D3). %>
   <% if result.rows.empty? && result.suppressed.zero? %>
     <p class="dt-message"><%= t("data_teller.outcome.no_rows") %></p>
+  <% elsif (single = view.single) %>
+    <%# One value, shown large; a rise gets an arrow and no color: the gem cannot tell good news from bad (ADR 0018 D1). %>
+    <p class="dt-value"><%= single.value %></p>
+    <% if single.previous %>
+      <p class="dt-delta"><% if single.change %><b class="dt-change dt-<%= single.direction %>"><%= single.change %></b> · <% end %><%= t("data_teller.outcome.previous_value", value: single.previous) %></p>
+    <% end %>
   <% elsif result.rows.any? %>
     <table class="dt-result">
-      <thead><tr><% view.headers.each do |header| %><th scope="col"><%= header %></th><% end %></tr></thead>
+      <thead><tr><% view.headers.each_with_index do |header, index| %><th scope="col"<% if view.numeric?(index) %> class="dt-num"<% end %>><%= header %></th><% end %></tr></thead>
       <tbody>
         <% view.rows.each do |row| %>
-          <tr><% row.each do |value| %><td><%= value %></td><% end %></tr>
+          <tr><% row.each_with_index do |value, index| %><td<% if view.numeric?(index) %> class="dt-num"<% end %>><%= value %></td><% end %></tr>
         <% end %>
       </tbody>
     </table>
@@ -27,7 +33,7 @@
   <p class="dt-message"><%= t("data_teller.outcome.clarify") %></p>
   <ul class="dt-options"><% view.clarify_options.each do |option| %><li><%= option %></li><% end %></ul>
 <% when :out_of_scope %>
-  <p class="dt-message"><%= t("data_teller.refusal.#{outcome.query.dig('out_of_scope', 'reason')}") %></p>
+  <p class="dt-message dt-refusal"><%= t("data_teller.refusal.#{outcome.query.dig('out_of_scope', 'reason')}") %></p>
 <% else %>
-  <p class="dt-message"><%= t("data_teller.refusal.#{outcome.refusal.reason}") %></p>
+  <p class="dt-message dt-refusal"><%= t("data_teller.refusal.#{outcome.refusal.reason}") %></p>
 <% end %>

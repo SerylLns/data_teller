@@ -29,4 +29,24 @@ RSpec.describe "data_teller/questions/_outcome", type: :view do
     expect(rendered).to include("Nothing matches")
     expect(rendered).not_to include("not shown")
   end
+
+  # ADR 0018 D1.
+  it "shows one value large with its change, and a breakdown in a table with the metric aligned right" do
+    result = DataTeller::Plan::Result.new(columns: %w[count previous_count], rows: [ [ 6, 4 ] ], truncated: false, period: nil, compared_period: nil, suppressed: 0)
+    query = { "dataset" => "orders", "metric" => "count", "compare" => "previous_period" }
+    outcome = DataTeller::QueryRunner::Outcome.new(status: :answered, query: query, result: result, refusal: nil, trace: nil)
+    render partial: "data_teller/questions/outcome", locals: { outcome: outcome, view: DataTeller::AnswerView.new(outcome, labels: DataTeller::Labels.new) }
+
+    expect(rendered).to include('<p class="dt-value">6</p>', '<b class="dt-change dt-up">+50.0%</b>', "4 over the previous period")
+    expect(rendered).not_to include("<table")
+  end
+
+  it "aligns a metric column right in a table" do
+    result = DataTeller::Plan::Result.new(columns: %w[status count], rows: [ [ "paid", 2 ] ], truncated: false, period: nil, compared_period: nil, suppressed: 0)
+    query = { "dataset" => "orders", "metric" => "count", "group_by" => [ { "dimension" => "status" } ] }
+    outcome = DataTeller::QueryRunner::Outcome.new(status: :answered, query: query, result: result, refusal: nil, trace: nil)
+    render partial: "data_teller/questions/outcome", locals: { outcome: outcome, view: DataTeller::AnswerView.new(outcome, labels: DataTeller::Labels.new) }
+
+    expect(rendered).to include("<td>Paid</td>", '<td class="dt-num">2</td>', '<th scope="col" class="dt-num">Count</th>')
+  end
 end

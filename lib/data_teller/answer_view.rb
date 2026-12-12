@@ -3,7 +3,9 @@ module DataTeller
   # Every string comes from the labels, the database or the user's own question. The model's strings are compared, never shown
   # (ADR 0001 D5).
   class AnswerView
-    Column = Data.define(:header, :format)
+    Column = Data.define(:header, :format, :numeric)
+    # One value shown large (ADR 0018 D1). change and previous come with a comparison; direction is :up, :down or :flat.
+    Single = Data.define(:value, :previous, :change, :direction)
 
     # In the request's locale, so build it inside I18n.with_locale.
     def self.for(outcome, user:, question: nil)
@@ -29,7 +31,23 @@ module DataTeller
       end
     end
 
-    # "Orders · Count · paid · City = Lyon", the period apart: the view shows it after.
+    # Whether a column holds a metric: those align right.
+    def numeric?(index) = !!columns[index]&.numeric
+
+    # An answer of one value and no breakdown, or nil: a list, groups, or no value at all go to the table.
+    def single
+      return if list? || Array(@query["group_by"]).any? || @outcome.result.rows.size != 1
+
+      current, previous = @outcome.result.rows.first
+      return unless current.is_a?(Numeric)
+
+      metric = @query["metric"].to_s
+      compared = @query["compare"] && previous.is_a?(Numeric)
+      Single.new(value: @labels.metric_value(@dataset, metric, current), previous: (@labels.metric_value(@dataset, metric, previous) if compared),
+                 change: (change(current, previous) if compared), direction: (current <=> previous if compared).then { |sign| { 1 => :up, -1 => :down }.fetch(sign, :flat) })
+    end
+
+    # "Orders", "Count", "paid", "City = Lyon": one part each, the period apart, the view shows it after.
     def understood
       [ @labels.dataset(@dataset), list? ? I18n.t("data_teller.outcome.list") : @labels.metric(@dataset, @query["metric"]),
         *Array(@query["filters"]).map { |filter| filter_text(filter) } ]
@@ -54,11 +72,20 @@ module DataTeller
     end
 
     def field_column(name, granularity = nil)
-      Column.new(header: @labels.field(@dataset, name), format: ->(value) { @labels.field_value(@dataset, name, value, granularity) })
+      Column.new(header: @labels.field(@dataset, name), format: ->(value) { @labels.field_value(@dataset, name, value, granularity) }, numeric: false)
     end
 
     def metric_column(name, header = @labels.metric(@dataset, name))
-      Column.new(header: header, format: ->(value) { @labels.metric_value(@dataset, name, value) })
+      Column.new(header: header, format: ->(value) { @labels.metric_value(@dataset, name, value) }, numeric: true)
+    end
+
+    # "+12.4%", in the locale's own format. Nothing from zero: there is no percentage to give.
+    def change(current, previous)
+      return if previous.zero?
+
+      percent = (current - previous).to_d / previous.abs * 100
+      sign = percent.positive? ? "+" : ""
+      sign + ActiveSupport::NumberHelper.number_to_percentage(percent, precision: 1, locale: I18n.locale)
     end
 
     # The columns are the groups in the query's order, then the metric, then for a compare its previous value (Compiler, ComparedPlan).
@@ -69,7 +96,7 @@ module DataTeller
       return metric_column(metric) if name == metric
       return metric_column(metric, I18n.t("data_teller.outcome.previous", metric: @labels.metric(@dataset, metric))) if name == "previous_#{metric}"
 
-      Column.new(header: name.to_s.humanize, format: ->(value) { value })
+      Column.new(header: name.to_s.humanize, format: ->(value) { value }, numeric: false)
     end
 
     def filter_text(filter)

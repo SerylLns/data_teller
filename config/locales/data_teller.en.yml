@@ -29,6 +29,7 @@ en:
       error: Something went wrong. Please try again.
     outcome:
       previous: "%{metric} (previous period)"
+      previous_value: "%{value} over the previous period"
       # The line saying what was understood (ADR 0017 D5). A free value shows only when the user typed it; otherwise "hidden".
       filter:
         eq: "%{field} = %{value}"
